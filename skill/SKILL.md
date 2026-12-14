@@ -32,11 +32,12 @@ Since cost follows pixels, the way to save is sending fewer of them: smaller fra
 
 Listening to the whole soundtrack is cheap when it fits, and it tells you where things happen: speech, music changes, impacts, silence. Frames are where the budget goes, so it usually pays to let the sound and a coarse look decide where to spend them.
 
-Some ways to look that have worked well:
+Some ways to look and listen that have worked well:
 
 - Decode once, pick later: extract frames at a steady rate into a temp folder, with the time in the filename, then view only the ones you need. Every later look then costs only its pixels.
 - Crop to what matters. A subtitle band, a UI panel or a face is a fraction of the frame and of the cost. Stacking crops from many frames into one image lets you read a whole run of subtitles at once.
 - Grids of consecutive frames show a short moment's motion in one image. Track which time each tile is, since the grid doesn't say.
+- For long audio, a sped-up copy (up to about 2×, made with ffmpeg's `atempo`, which keeps the pitch) gives you the shape of the whole thing in half the tokens and calls. Timestamps in it are scaled by the speed. Replay the parts that matter at normal speed for exact words and short sounds.
 - Match density and size to the question: sparse and small for what happens over an hour, dense over a few seconds for how something moves, one large frame for fine text.
 
 If the user gives a time, go straight to it. If they share only a file, briefly describe what happens. If the task is bigger than your context, work in passes or split the time range across subagents. Clean up temp files when you're done.
