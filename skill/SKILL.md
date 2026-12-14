@@ -1,11 +1,11 @@
 ---
-name: recordings
-description: "Watch and listen to local video and audio recordings: what happens on screen, speech and lyrics in any language, music, sound effects, tone of voice, and when each happens. Use when the user shares a path to a recording (gameplay, video, screen capture, music, voice notes) or refers back to one."
+name: media
+description: "Hear and see audio and video files: speech and lyrics in any language, music, sound effects, tone of voice, what happens on screen, and when each happens. Use whenever a task involves listening to or watching an audio or video file (songs, sound effects, voice notes, podcasts, clips, screen captures, gameplay), or the user refers back to one."
 ---
 
-# Watching and listening to recordings
+# Watching and listening to audio and video
 
-You perceive a recording through two channels, both from your `functions.exec` runner:
+You perceive an audio or video file through two channels, both from your `functions.exec` runner:
 
 - Sound: the `media` MCP tool `listen(path, start, end, track)` returns the audio of a stretch as one block; pass it to `audio()`. Times are in seconds; without `end` you get the rest of the file. Requests over about 100k tokens are refused.
 - Picture: frames are images. Make them with `ffmpeg` and look at them with `view_image`, passing the result to `image()`. Anything ffmpeg can produce is fair game: single frames, frames at a rate, crops, grids.
@@ -39,11 +39,11 @@ Some ways to look that have worked well:
 - Grids of consecutive frames show a short moment's motion in one image. Track which time each tile is, since the grid doesn't say.
 - Match density and size to the question: sparse and small for what happens over an hour, dense over a few seconds for how something moves, one large frame for fine text.
 
-If the user gives a time, go straight to it. If they share only a recording, briefly describe what happens. If the task is bigger than your context, work in passes or split the time range across subagents. Clean up temp files when you're done.
+If the user gives a time, go straight to it. If they share only a file, briefly describe what happens. If the task is bigger than your context, work in passes or split the time range across subagents. Clean up temp files when you're done.
 
 ## Grounding
 
-Base what you say on what you actually heard and saw, with timestamps the user can check. Say when a recording has no audio track, and when something was outside what you looked at or listened to.
+Base what you say on what you actually heard and saw, with timestamps the user can check. Say when a video has no audio track, and when something was outside what you looked at or listened to.
 
 ## Audio quality
 
