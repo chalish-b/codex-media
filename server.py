@@ -18,9 +18,10 @@ mcp = MCPServer("media")
 
 # Measured on Astra: audio costs ~20 tokens per second.
 AUDIO_TOKENS_PER_SECOND = 20
-# One request above this would crowd out most of the model's context, so it's
-# refused with the numbers needed to ask for less.
-MAX_TOKENS_PER_CALL = 100_000
+# Codex drops the whole MCP connection when one message passes 8 MiB. This
+# audio runs ~5.4 KB/s once base64-encoded, so 20 minutes (~6.5 MB) stays
+# well under it; longer stretches are refused before anything is sent.
+MAX_SECONDS_PER_CALL = 20 * 60
 
 
 def _run(cmd: list[str]) -> bytes:
@@ -37,6 +38,8 @@ def listen(path: str, start: float = 0, end: float | None = None, track: int = 1
 
     start/end: seconds; end defaults to the end of the file.
     track: audio track number, starting at 1 (default: the first track).
+    One call carries up to 20 minutes. For longer files, call listen for
+    consecutive ranges inside one runner call and pass each block to audio().
     The audio is 32 kbps mono Opus: fine for speech and general sound, no
     stereo image and some loss of fine detail.
     """
@@ -45,11 +48,11 @@ def listen(path: str, start: float = 0, end: float | None = None, track: int = 1
     end = duration if end is None else min(end, duration)
     if end <= start:
         raise ToolError(f"Nothing to return: start {start} is not before end {end}.")
+    if end - start > MAX_SECONDS_PER_CALL:
+        raise ToolError(f"{end - start:.0f} s is over the {MAX_SECONDS_PER_CALL} s one call "
+                        f"can carry. Call listen for consecutive ranges of up to "
+                        f"{MAX_SECONDS_PER_CALL} s inside one runner call.")
     est = round((end - start) * AUDIO_TOKENS_PER_SECOND)
-    if est > MAX_TOKENS_PER_CALL:
-        raise ToolError(f"Listening to {end - start:.0f} s would cost about {est:,} tokens, "
-                        f"over the {MAX_TOKENS_PER_CALL:,} per-call limit. Ask for a "
-                        f"shorter range.")
     audio = _run(["ffmpeg", "-nostdin", "-v", "error", "-ss", str(start), "-i", path,
                   "-t", str(end - start), "-map", f"0:a:{track - 1}", "-vn",
                   "-ac", "1", "-ar", "24000", "-c:a", "libopus", "-b:a", "32k",
