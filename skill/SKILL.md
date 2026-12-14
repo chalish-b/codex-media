@@ -7,7 +7,7 @@ description: "Hear and see audio and video files: speech and lyrics in any langu
 
 You perceive an audio or video file through two channels, both from your `functions.exec` runner:
 
-- Sound: the `media` MCP tool `listen(path, start, end, track)` returns the audio of a stretch as one block; pass it to `audio()`. Times are in seconds; without `end` you get the rest of the file. One call carries up to 20 minutes; for longer files, fetch consecutive ranges inside one runner call, so the whole soundtrack still arrives in one round trip.
+- Sound: the `media` MCP tool `listen(path, start, end, track)` returns the audio of a stretch as one block; pass it to `audio()`. Times are in seconds; without `end` you get the rest of the file. One call carries up to 20 minutes, and Codex trims audio beyond roughly 13 minutes in a single tool result, showing `[omitted N audio items]` in its place. So for longer files, listen in consecutive calls of about 13 minutes.
 - Picture: frames are images. Make them with `ffmpeg` and look at them with `view_image`, passing the result to `image()`. Anything ffmpeg can produce is fair game: single frames, frames at a rate, crops, grids.
 
 Media should reach you only through `audio()` and `image()`. Text output of base64 or raw data costs far more and tells you nothing.

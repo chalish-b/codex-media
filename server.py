@@ -38,8 +38,7 @@ def listen(path: str, start: float = 0, end: float | None = None, track: int = 1
 
     start/end: seconds; end defaults to the end of the file.
     track: audio track number, starting at 1 (default: the first track).
-    One call carries up to 20 minutes. For longer files, call listen for
-    consecutive ranges inside one runner call and pass each block to audio().
+    One call carries up to 20 minutes.
     The audio is 32 kbps mono Opus: fine for speech and general sound, no
     stereo image and some loss of fine detail.
     """
@@ -50,8 +49,8 @@ def listen(path: str, start: float = 0, end: float | None = None, track: int = 1
         raise ToolError(f"Nothing to return: start {start} is not before end {end}.")
     if end - start > MAX_SECONDS_PER_CALL:
         raise ToolError(f"{end - start:.0f} s is over the {MAX_SECONDS_PER_CALL} s one call "
-                        f"can carry. Call listen for consecutive ranges of up to "
-                        f"{MAX_SECONDS_PER_CALL} s inside one runner call.")
+                        f"can carry. Listen in consecutive ranges of up to "
+                        f"{MAX_SECONDS_PER_CALL} s.")
     est = round((end - start) * AUDIO_TOKENS_PER_SECOND)
     audio = _run(["ffmpeg", "-nostdin", "-v", "error", "-ss", str(start), "-i", path,
                   "-t", str(end - start), "-map", f"0:a:{track - 1}", "-vn",
