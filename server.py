@@ -15,7 +15,7 @@ def listen(path: str, start: float = 0, end: float | None = None, track: int = 1
     """Hear a stretch of a local audio or video file.
 
     path: absolute path. start/end: seconds (end defaults to the end of the file).
-    track: audio track number starting at 1 (OBS recordings: 1 is the master mix).
+    track: audio track number, starting at 1 (default: the first track).
     Returns the audio as 32 kbps mono Opus: fine for speech and general sound,
     no stereo image and some loss of fine detail.
     """
