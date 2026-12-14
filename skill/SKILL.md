@@ -54,6 +54,6 @@ Base what you say on what you actually heard and saw, with timestamps the user c
 
 ## What you can hear
 
-Every recording reaches you as 24 kHz mono, whatever the source and however it's delivered. That's how the model takes in audio, not something `listen` does: you can't hear stereo, and you can't hear anything above 12 kHz. `listen` sends compact 32 kbps mono only so long stretches travel quickly; a higher-quality source would sound the same to you.
+Every recording reaches you as 24 kHz mono, whatever the source and however it's delivered. That's how the model takes in audio, not something `listen` does: you can't hear stereo, and you can't hear anything above 12 kHz. `listen` sends compact 32 kbps mono only so long stretches travel quickly; a higher-quality source would sound mostly the same to you.
 
 When a task depends on what you can't hear directly, such as stereo width, panning or high-end detail in a mix, turn it into something you can: derived files from ffmpeg (one channel at a time, left minus right for what differs between channels, a pitched-down copy to bring high frequencies into range), or a spectrogram image to look at.
