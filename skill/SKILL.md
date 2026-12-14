@@ -7,7 +7,7 @@ description: "Hear and see audio and video files: speech and lyrics in any langu
 
 You perceive an audio or video file through two channels, both from your `functions.exec` runner:
 
-- Sound: the `media` MCP tool `listen(path, start, end, track)` returns the audio of a stretch as one block; pass it to `audio()`. Times are in seconds; without `end` you get the rest of the file. One call carries up to 20 minutes, and Codex trims audio beyond roughly 13 minutes in a single tool result, showing `[omitted N audio items]` in its place. So for longer files, listen in consecutive calls of about 13 minutes.
+- Sound: the `media` MCP tool `listen(path, start, end, track)` returns the audio of a stretch as one block; pass it to `audio()`. Times are in seconds; without `end` you get the rest of the file.
 - Picture: frames are images. Make them with `ffmpeg` and look at them with `view_image`, passing the result to `image()`. Anything ffmpeg can produce is fair game: single frames, frames at a rate, crops, grids.
 
 Media should reach you only through `audio()` and `image()`. Text output of base64 or raw data costs far more and tells you nothing.
@@ -28,6 +28,12 @@ Your context holds about 400k tokens. `ffprobe` tells you a file's length, video
 
 Since cost follows pixels, the way to save is sending fewer of them: smaller frames, fewer frames, or only the part of the frame that matters. Each tool call also rereads your whole context, so a few larger calls beat many small ones.
 
+## How audio behaves here
+
+- One `listen` call returns at most 10 minutes.
+- You hold about the last 23 minutes of audio at a time. Before each request, Codex removes the oldest audio clips beyond that; it shows up as "context compacted". It has nothing to do with your context window.
+- What you write stays: notes, transcriptions and timestamps survive after their audio is removed, and the file is always there to replay any stretch.
+
 ## Approach
 
 Listening to the whole soundtrack is cheap when it fits, and it tells you where things happen: speech, music changes, impacts, silence. Frames are where the budget goes, so it usually pays to let the sound and a coarse look decide where to spend them.
@@ -40,7 +46,7 @@ Some ways to look and listen that have worked well:
 - For long audio, a sped-up copy (up to about 2×, made with ffmpeg's `atempo`, which keeps the pitch) gives you the shape of the whole thing in half the tokens and calls. Timestamps in it are scaled by the speed. Replay the parts that matter at normal speed for exact words and short sounds.
 - Match density and size to the question: sparse and small for what happens over an hour, dense over a few seconds for how something moves, one large frame for fine text.
 
-If the user gives a time, go straight to it. If they share only a file, briefly describe what happens. If the task is bigger than your context, work in passes or split the time range across subagents. Clean up temp files when you're done.
+If the user gives a time, go straight to it. If they share only a file, briefly describe what happens. If the task is bigger than your context, work in passes. Clean up temp files when you're done.
 
 ## Grounding
 

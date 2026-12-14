@@ -18,10 +18,10 @@ mcp = MCPServer("media")
 
 # Measured on Astra: audio costs ~20 tokens per second.
 AUDIO_TOKENS_PER_SECOND = 20
-# Codex drops the whole MCP connection when one message passes 8 MiB. This
-# audio runs ~5.4 KB/s once base64-encoded, so 20 minutes (~6.5 MB) stays
-# well under it; longer stretches are refused before anything is sent.
-MAX_SECONDS_PER_CALL = 20 * 60
+# Codex drops a single recording much past 13 minutes, and keeps only the newest
+# ~23 minutes of audio in a request, removing whole clips. 10-minute clips reach
+# the model intact and two of them fit in that window at once.
+MAX_SECONDS_PER_CALL = 10 * 60
 
 
 def _run(cmd: list[str]) -> bytes:
@@ -38,7 +38,7 @@ def listen(path: str, start: float = 0, end: float | None = None, track: int = 1
 
     start/end: seconds; end defaults to the end of the file.
     track: audio track number, starting at 1 (default: the first track).
-    One call carries up to 20 minutes.
+    One call returns at most 10 minutes.
     The audio is 32 kbps mono Opus: fine for speech and general sound, no
     stereo image and some loss of fine detail.
     """
@@ -48,9 +48,8 @@ def listen(path: str, start: float = 0, end: float | None = None, track: int = 1
     if end <= start:
         raise ToolError(f"Nothing to return: start {start} is not before end {end}.")
     if end - start > MAX_SECONDS_PER_CALL:
-        raise ToolError(f"{end - start:.0f} s is over the {MAX_SECONDS_PER_CALL} s one call "
-                        f"can carry. Listen in consecutive ranges of up to "
-                        f"{MAX_SECONDS_PER_CALL} s.")
+        raise ToolError("listen returns at most 10 minutes per call. "
+                        "Ask for a shorter range.")
     est = round((end - start) * AUDIO_TOKENS_PER_SECOND)
     audio = _run(["ffmpeg", "-nostdin", "-v", "error", "-ss", str(start), "-i", path,
                   "-t", str(end - start), "-map", f"0:a:{track - 1}", "-vn",
