@@ -52,6 +52,8 @@ If the user gives a time, go straight to it. If they share only a file, briefly 
 
 Base what you say on what you actually heard and saw, with timestamps the user can check. Say when a video has no audio track, and when something was outside what you looked at or listened to.
 
-## Audio quality
+## What you can hear
 
-`listen` returns 32 kbps mono: fine for speech, lyrics and sound, but without stereo and with some fine detail lost. When the task depends on those, make a derived file with ffmpeg (one channel, a filtered or slowed stretch) and listen to that.
+Every recording reaches you as 24 kHz mono, whatever the source and however it's delivered. That's how the model takes in audio, not something `listen` does: you can't hear stereo, and you can't hear anything above 12 kHz. `listen` sends compact 32 kbps mono only so long stretches travel quickly; a higher-quality source would sound the same to you.
+
+When a task depends on what you can't hear directly, such as stereo width, panning or high-end detail in a mix, turn it into something you can: derived files from ffmpeg (one channel at a time, left minus right for what differs between channels, a pitched-down copy to bring high frequencies into range), or a spectrogram image to look at.
