@@ -1,6 +1,6 @@
 ---
 name: listening
-description: Hear local audio and video recordings: speech and lyrics in any language, music, sound effects, tone of voice, and when each happens. Use when the user shares a path to a recording (gameplay, video, music, voice notes) or refers back to one, and the task depends on what can be heard. For local files, prefer this over Video Understanding, which uploads the whole file and fails on large ones.
+description: Hear local audio and video recordings: speech and lyrics in any language, music, sound effects, tone of voice, and when each happens. Use when the user shares a path to a recording (gameplay, video, music, voice notes) or refers back to one, and the task depends on what can be heard.
 ---
 
 # Listening to recordings
