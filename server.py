@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["mcp"]
+# dependencies = ["mcp>=2"]
 # ///
 """MCP server that lets a model hear local recordings.
 

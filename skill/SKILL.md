@@ -1,6 +1,6 @@
 ---
 name: recordings
-description: Watch and listen to local video and audio recordings: what happens on screen, speech and lyrics in any language, music, sound effects, tone of voice, and when each happens. Use when the user shares a path to a recording (gameplay, video, screen capture, music, voice notes) or refers back to one.
+description: "Watch and listen to local video and audio recordings: what happens on screen, speech and lyrics in any language, music, sound effects, tone of voice, and when each happens. Use when the user shares a path to a recording (gameplay, video, screen capture, music, voice notes) or refers back to one."
 ---
 
 # Watching and listening to recordings
@@ -47,4 +47,4 @@ Base what you say on what you actually heard and saw, with timestamps the user c
 
 ## Audio quality
 
-`listen` returns 32 kbps mono: fine for speech, lyrics and sound, but without stereo and with some fine detail lost. Work from the original file when the task depends on those.
+`listen` returns 32 kbps mono: fine for speech, lyrics and sound, but without stereo and with some fine detail lost. When the task depends on those, make a derived file with ffmpeg (one channel, a filtered or slowed stretch) and listen to that.
