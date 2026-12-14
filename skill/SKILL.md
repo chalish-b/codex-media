@@ -5,44 +5,46 @@ description: Watch and listen to local video and audio recordings: what happens 
 
 # Watching and listening to recordings
 
-The `media` MCP tools work on local files. Call them from your `functions.exec` runner:
+You perceive a recording through two channels, both from your `functions.exec` runner:
 
-- `probe(path)`: what's in the file (duration, video size and frame rate, audio tracks) without loading any of it.
-- `listen(path, start, end, track)`: the audio of a stretch. Pass the audio block to `audio()` to hear it.
-- `watch(path, start, end, fps, width)`: frames from a stretch, each labelled with its time. Pass images to `image()` and labels to `text()`. Without `end`, you get the single frame at `start`.
+- Sound: the `media` MCP tool `listen(path, start, end, track)` returns the audio of a stretch as one block; pass it to `audio()`. Times are in seconds; without `end` you get the rest of the file. Requests over about 100k tokens are refused.
+- Picture: frames are images. Make them with `ffmpeg` and look at them with `view_image`, passing the result to `image()`. Anything ffmpeg can produce is fair game: single frames, frames at a rate, crops, grids.
 
-Times are in seconds. Every `listen` and `watch` result starts with a line giving what you received and its approximate token cost. A request estimated above 100k tokens is refused, with the numbers you need to ask for less.
+Media should reach you only through `audio()` and `image()`. Text output of base64 or raw data costs far more and tells you nothing.
 
 ## What things cost
 
-Your context holds about 400k tokens.
+Your context holds about 400k tokens. `ffprobe` tells you a file's length, video size and audio tracks without loading anything, so you can plan before you spend.
 
-- Audio: about 20 tokens per second, 1,200 per minute. 13 minutes is about 16k, an hour about 70k. Loading 13 minutes takes about two seconds.
-- A frame costs about width × height ÷ 784 tokens:
+- Audio is about 20 tokens per second: 13 minutes is about 16k, an hour about 70k.
+- An image costs about width × height ÷ 784 tokens, whatever it contains. For a 16:9 frame:
 
-| Width | Tokens per 16:9 frame | Good for |
+| Width | Tokens | What you can make out |
 |---|---:|---|
-| 320 | ~80 | Skimming: shapes, scenes, where things happen |
-| 640 | ~300 | Reading a frame: normal text, faces, objects |
+| 320 | ~80 | Scenes, shapes, where things happen |
+| 640 | ~300 | Normal text, faces, objects |
 | 960 | ~620 | Small text and dense UI |
-| 1280 | ~1,100 | Tiny details in a single frame; rarely worth it |
+| 1280 | ~1,100 | Tiny details; rarely worth it |
 
-Larger widths add little. Each call is also a round trip that rereads your whole context, so a few larger requests beat many small ones.
+Since cost follows pixels, the way to save is sending fewer of them: smaller frames, fewer frames, or only the part of the frame that matters. Each tool call also rereads your whole context, so a few larger calls beat many small ones.
 
-## How to approach a recording
+## Approach
 
-- Probe first when you don't know the recording, and plan from its length: what to listen to, what to skim, and whether it fits in one pass.
-- Listen to the whole soundtrack when it fits. It's cheap, and it tells you where things happen: speech, music changes, impacts, silence. Then spend frames where the sound points.
-- Skim, then zoom. Skim at 320 across the stretch you care about, look at 640 where something happens, and go to 960 or more only for the frame where small detail matters. Frames you've seen stay in your context; don't request them again.
-- Match density to the question: sparse for what happens over an hour, dense over a few seconds for how something moves.
-- When sound and picture have to line up, request both for the same short range.
-- If the user gives a time, go straight to it. If they share only a recording, briefly describe what happens.
-- If the task covers more than fits in your context, such as describing every minute of several hours, work in passes or split the time range across subagents.
+Listening to the whole soundtrack is cheap when it fits, and it tells you where things happen: speech, music changes, impacts, silence. Frames are where the budget goes, so it usually pays to let the sound and a coarse look decide where to spend them.
+
+Some ways to look that have worked well:
+
+- Decode once, pick later: extract frames at a steady rate into a temp folder, with the time in the filename, then view only the ones you need. Every later look then costs only its pixels.
+- Crop to what matters. A subtitle band, a UI panel or a face is a fraction of the frame and of the cost. Stacking crops from many frames into one image lets you read a whole run of subtitles at once.
+- Grids of consecutive frames show a short moment's motion in one image. Track which time each tile is, since the grid doesn't say.
+- Match density and size to the question: sparse and small for what happens over an hour, dense over a few seconds for how something moves, one large frame for fine text.
+
+If the user gives a time, go straight to it. If they share only a recording, briefly describe what happens. If the task is bigger than your context, work in passes or split the time range across subagents. Clean up temp files when you're done.
 
 ## Grounding
 
 Base what you say on what you actually heard and saw, with timestamps the user can check. Say when a recording has no audio track, and when something was outside what you looked at or listened to.
 
-## Quality
+## Audio quality
 
-Audio comes as 32 kbps mono: fine for speech, lyrics and sound, but without stereo and with some fine detail lost. Work from the original file when the task depends on those.
+`listen` returns 32 kbps mono: fine for speech, lyrics and sound, but without stereo and with some fine detail lost. Work from the original file when the task depends on those.

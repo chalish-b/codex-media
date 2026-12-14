@@ -1,7 +1,7 @@
 # /// script
 # dependencies = ["mcp"]
 # ///
-"""Calls each tool over stdio and prints what came back and how long it took.
+"""Calls the listen tool over stdio and prints what came back and how long it took.
 
 Usage: uv run --script client_test.py /abs/path/server.py /abs/path/recording.mp4
 """
@@ -10,12 +10,9 @@ from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
 CALLS = [
-    ("probe", {}),
     ("listen", {"end": 30}),
     ("listen", {}),
-    ("watch", {"start": 300}),
-    ("watch", {"start": 300, "end": 310, "fps": 2, "width": 320}),
-    ("watch", {"start": 0, "end": 600, "fps": 1, "width": 640}),  # over the limit
+    ("listen", {"start": 900}),  # past the end
 ]
 
 
