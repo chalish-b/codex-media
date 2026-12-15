@@ -2,7 +2,7 @@
 
 A Codex skill for watching and listening to video and audio files, plus the one small tool it needs.
 
-Give Codex a path and ask: what happens in this recording, transcribe the song, does the sound land on the hit. Attached files work too if your app passes Codex their path, as T3 Code does.
+Give Codex a path and ask: what happens in this recording, transcribe the song, does the sound land on the hit. Attached files work too if your app passes Codex their path.
 
 ## Why
 
