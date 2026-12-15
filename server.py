@@ -2,62 +2,54 @@
 # requires-python = ">=3.12"
 # dependencies = ["mcp>=2"]
 # ///
-"""MCP server that lets a model hear local recordings.
+"""MCP server that lets a model hear local audio and video files.
 
-Codex has no tool that reads an audio file into the model's context, and the
-shell can only return text, so listen returns audio as a native block. Video
-needs no tool here: the model makes frames with ffmpeg and views them with
-view_image.
+Codex can open an image file, but it has no equivalent for audio, and its shell
+only returns text. listen fills that gap. Video needs no tool here: the model
+makes frames with ffmpeg and opens them with view_image.
 """
-import base64, json, subprocess
+import base64, subprocess
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
-from mcp_types import AudioContent, TextContent
+from mcp_types import AudioContent
 
 mcp = MCPServer("media")
 
-# Measured on Astra: audio costs ~20 tokens per second.
-AUDIO_TOKENS_PER_SECOND = 20
-# Codex drops a single recording much past 13 minutes, and keeps only the newest
-# ~23 minutes of audio in a request, removing whole clips. 10-minute clips reach
-# the model intact and two of them fit in that window at once.
-MAX_SECONDS_PER_CALL = 10 * 60
+# Codex fits about 16 minutes of audio in one tool result, and keeps the newest
+# ~23 minutes in the conversation, dropping whole clips. At 10 minutes a clip
+# always arrives, and the last two stay available together.
+MAX_MINUTES_PER_CALL = 10
 
 
-def _run(cmd: list[str]) -> bytes:
+def run(cmd: list[str]) -> bytes:
     r = subprocess.run(cmd, capture_output=True)
     if r.returncode != 0:
-        raise ToolError(r.stderr.decode()[-500:])
+        raise ToolError(r.stderr.decode(errors="replace")[-500:])
     return r.stdout
 
 
 @mcp.tool()
 def listen(path: str, start: float = 0, end: float | None = None, track: int = 1) -> list:
-    """Hear a stretch of a local audio or video file. Pass the audio block to
-    audio() to hear it.
+    """Hear up to 10 minutes of a local audio or video file. Returns one audio
+    block to pass to audio(), or a text block saying what went wrong.
 
     start/end: seconds; end defaults to the end of the file.
-    track: audio track number, starting at 1 (default: the first track).
-    One call returns at most 10 minutes.
-    The audio is 32 kbps mono Opus: fine for speech and general sound, no
-    stereo image and some loss of fine detail.
+    track: audio track number, starting at 1.
     """
-    duration = float(_run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
-                           "-of", "csv=p=0", path]))
+    duration = float(run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
+                          "-of", "csv=p=0", path]))
     end = duration if end is None else min(end, duration)
     if end <= start:
-        raise ToolError(f"Nothing to return: start {start} is not before end {end}.")
-    if end - start > MAX_SECONDS_PER_CALL:
-        raise ToolError("listen returns at most 10 minutes per call. "
-                        "Ask for a shorter range.")
-    est = round((end - start) * AUDIO_TOKENS_PER_SECOND)
-    audio = _run(["ffmpeg", "-nostdin", "-v", "error", "-ss", str(start), "-i", path,
-                  "-t", str(end - start), "-map", f"0:a:{track - 1}", "-vn",
-                  "-ac", "1", "-ar", "24000", "-c:a", "libopus", "-b:a", "32k",
-                  "-application", "audio", "-f", "ogg", "-"])
-    header = {"range": [start, round(end, 3)], "track": track, "est_tokens": est}
-    return [TextContent(type="text", text=json.dumps(header)),
-            AudioContent(type="audio", mimeType="audio/ogg",
+        raise ToolError(f"Nothing to hear: start is {start:g} s and the range ends at {end:g} s.")
+    if end - start > MAX_MINUTES_PER_CALL * 60:
+        raise ToolError(f"listen returns at most {MAX_MINUTES_PER_CALL} minutes per call, and this "
+                        f"range is {(end - start) / 60:.1f}. Ask for a shorter range.")
+    # The model hears 24 kHz mono whatever it's sent, so send that, compressed.
+    audio = run(["ffmpeg", "-nostdin", "-v", "error", "-ss", str(start), "-i", path,
+                 "-t", str(end - start), "-map", f"0:a:{track - 1}", "-vn",
+                 "-ac", "1", "-ar", "24000", "-c:a", "libopus", "-b:a", "32k",
+                 "-application", "audio", "-f", "ogg", "-"])
+    return [AudioContent(type="audio", mimeType="audio/ogg",
                          data=base64.b64encode(audio).decode())]
 
 

@@ -7,16 +7,16 @@ description: "Hear and see audio and video files: speech and lyrics in any langu
 
 You perceive an audio or video file through two channels, both from your `functions.exec` runner:
 
-- Sound: the `media` MCP tool `listen(path, start, end, track)` returns the audio of a stretch as one block; pass it to `audio()`. Times are in seconds; without `end` you get the rest of the file.
+- Sound: the `media` MCP tool `listen(path, start, end, track)` returns up to 10 minutes of a file as one audio block, or a text block if something went wrong. Times are in seconds, and `end` defaults to the end of the file. To hear it: `for (const b of (await tools.mcp__media__listen({path, start, end})).content) b.type === "audio" ? audio(b) : text(b.text)`
 - Picture: frames are images. Make them with `ffmpeg` and look at them with `view_image`, passing the result to `image()`. Anything ffmpeg can produce is fair game: single frames, frames at a rate, crops, grids.
 
 Media should reach you only through `audio()` and `image()`. Text output of base64 or raw data costs far more and tells you nothing.
 
 ## What things cost
 
-Your context holds about 400k tokens. `ffprobe` tells you a file's length, video size and audio tracks without loading anything, so you can plan before you spend.
+`ffprobe` tells you a file's length, video size and audio tracks without loading anything, so you can plan before you spend.
 
-- Audio is about 20 tokens per second: 13 minutes is about 16k, an hour about 70k.
+- Audio is about 20 tokens per second: 10 minutes is about 12k, an hour about 74k.
 - An image costs about width × height ÷ 784 tokens, whatever it contains. For a 16:9 frame:
 
 | Width | Tokens | What you can make out |
@@ -28,11 +28,15 @@ Your context holds about 400k tokens. `ffprobe` tells you a file's length, video
 
 Since cost follows pixels, the way to save is sending fewer of them: smaller frames, fewer frames, or only the part of the frame that matters. Each tool call also rereads your whole context, so a few larger calls beat many small ones.
 
-## How audio behaves here
+## Long audio
 
-- One `listen` call returns at most 10 minutes.
-- You hold about the last 23 minutes of audio at a time. Before each request, Codex removes the oldest audio clips beyond that; it shows up as "context compacted". It has nothing to do with your context window.
-- What you write stays: notes, transcriptions and timestamps survive after their audio is removed, and the file is always there to replay any stretch.
+Codex limits audio separately from your context window, so a long file is something you work through, not something you hold all at once:
+
+- One full-length `listen` per runner call. A single result fits about 16 minutes of audio; a clip that doesn't fit is replaced with `[omitted N audio items ...]`, and you haven't heard it.
+- You keep the newest 23 minutes or so. After that, each new clip pushes out the oldest one, which shows up as "context compacted".
+- When a clip is pushed out, your thinking from after it goes too. Messages and files stay. So after each clip, write down what you heard, with timestamps, in a message or a file.
+
+You can replay any stretch of the file whenever you need to hear it again.
 
 ## Approach
 
