@@ -20,7 +20,7 @@ const r = await tools.mcp__media__listen({ path, start: 0, end: 600 });
 r.isError ? text(r.content[0].text) : audio(r.content[0]);
 ```
 
-Audio costs about 20 tokens per second: 10 minutes is about 12k, an hour about 74k.
+Audio takes about 20 tokens per second of context, but Codex never keeps more than about 23 minutes of it, so even a long file stays under about 30k tokens.
 
 A clip you've played stays in your context like an image does, with two things to know:
 
@@ -29,7 +29,7 @@ A clip you've played stays in your context like an image does, with two things t
 
 So with a long file, write down what you heard, with timestamps, in a message or file after each clip, before you play the next. For anything older, rely on those notes or play that part again.
 
-To get through a long file faster, make a sped-up copy with ffmpeg's `atempo` (up to about 2×, the pitch stays the same). It takes half the tokens and calls. Timestamps in the copy are scaled by the speed. Replay the parts that matter at normal speed for exact words and short sounds.
+To get through a long file faster, make a sped-up copy with ffmpeg's `atempo` (up to about 2×, the pitch stays the same). It takes half the time and calls. Timestamps in the copy are scaled by the speed. Replay the parts that matter at normal speed for exact words and short sounds.
 
 You hear everything as 24 kHz mono, whatever the source: no stereo, and nothing above 12 kHz. When a task depends on those, such as panning or high-end detail in a mix, turn them into something you can perceive: one channel at a time, left minus right for what differs between them, a pitched-down copy to bring high frequencies into range, or a spectrogram image.
 
